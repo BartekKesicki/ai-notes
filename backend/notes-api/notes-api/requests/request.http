@@ -1,0 +1,7 @@
+POST http://localhost:9090/notes
+Content-Type: application/json
+
+{
+  "title": "Pierwsza notatka",
+  "content": "Hello Spring!"
+}

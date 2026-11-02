@@ -4,6 +4,7 @@ package com.sek.bar.ai_notes
 import kotlinx.coroutines.CancellationException
 import java.io.IOException
 import javax.inject.Inject
+import kotlinx.serialization.json.Json
 
 class NotesRepository @Inject constructor(
     private val api: NotesApi
@@ -82,9 +83,10 @@ class NotesRepository @Inject constructor(
 
     private fun extractErrorCode(body: String): String? {
         return try {
-            org.json.JSONObject(body).optString("code")
-                .takeIf { it.isNotBlank() }
-        } catch (e: org.json.JSONException) {
+            Json {
+                ignoreUnknownKeys = true
+            }.decodeFromString<ApiError>(body).code
+        } catch (e: kotlinx.serialization.SerializationException) {
             null
         }
     }

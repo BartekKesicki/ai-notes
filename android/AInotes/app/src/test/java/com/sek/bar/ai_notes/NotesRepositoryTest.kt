@@ -1,0 +1,219 @@
+package com.sek.bar.ai_notes
+
+import kotlinx.coroutines.test.runTest
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.mockito.Mockito.mock
+import org.mockito.kotlin.whenever
+import retrofit2.Response
+
+
+class NotesRepositoryTest {
+
+    private val api: NotesApi = mock()
+    private val repository = NotesRepository(api)
+
+    @Test
+    fun `createNote returns Success when API responds with created note`() = runTest {
+        // Arrange
+        val expected = CreateNoteResponse(id = 42L)
+
+        whenever(
+            api.createNote(
+                CreateNoteRequest(
+                    title = "Test note",
+                    content = "Test content"
+                )
+            )
+        ).thenReturn(
+            Response.success(201, expected)
+        )
+
+        // Act
+        val result = repository.createNote(
+            title = "Test note",
+            content = "Test content"
+        )
+
+        // Assert
+        assertEquals(AppResult.Success(expected), result)
+    }
+
+    @Test
+    fun `createNote maps version conflict to AppResult Error`() = runTest {
+        // Arrange
+        val errorBody = """
+        {
+            "code": "NOTE_VERSION_CONFLICT",
+            "message": "Note has changed"
+        }
+    """.trimIndent()
+
+        whenever(
+            api.createNote(
+                CreateNoteRequest(
+                    title = "Test note",
+                    content = "Test content"
+                )
+            )
+        ).thenReturn(
+            Response.error(
+                409,
+                errorBody.toResponseBody("application/json".toMediaType())
+            )
+        )
+
+        // Act
+        val result = repository.createNote(
+            title = "Test note",
+            content = "Test content"
+        )
+
+        // Assert
+        assertEquals(
+            AppResult.Error(
+                errorCategory = ErrorCategory.CONFLICT,
+                errorCode = ErrorCode.NOTE_VERSION_CONFLICT
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun `createNote maps IOException to network error`() = runTest {
+        // Arrange
+        whenever(
+            api.createNote(
+                CreateNoteRequest(
+                    title = "Test note",
+                    content = "Test content"
+                )
+            )
+        ).thenAnswer {
+            throw java.io.IOException("Connection failed")
+        }
+
+        // Act
+        val result = repository.createNote(
+            title = "Test note",
+            content = "Test content"
+        )
+
+        // Assert
+        assertEquals(
+            AppResult.Error(
+                errorCategory = ErrorCategory.NETWORK,
+                errorCode = ErrorCode.UNKNOWN
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun `createNote maps successful response with empty body to server error`() = runTest {
+        // Arrange
+        whenever(
+            api.createNote(
+                CreateNoteRequest(
+                    title = "Test note",
+                    content = "Test content"
+                )
+            )
+        ).thenReturn(
+            Response.success<CreateNoteResponse>(201, null)
+        )
+
+        // Act
+        val result = repository.createNote(
+            title = "Test note",
+            content = "Test content"
+        )
+
+        // Assert
+        assertEquals(
+            AppResult.Error(
+                errorCategory = ErrorCategory.SERVER,
+                errorCode = ErrorCode.INTERNAL_ERROR
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun `createNote rethrows cancellation exception`() = runTest {
+        // Arrange
+        whenever(
+            api.createNote(
+                CreateNoteRequest(
+                    title = "Test note",
+                    content = "Test content"
+                )
+            )
+        ).thenAnswer {
+            throw kotlinx.coroutines.CancellationException("Test cancellation")
+        }
+
+        // Act + Assert
+        org.junit.Assert.assertThrows(
+            kotlinx.coroutines.CancellationException::class.java
+        ) {
+            kotlinx.coroutines.runBlocking {
+                repository.createNote(
+                    title = "Test note",
+                    content = "Test content"
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `getNotes returns notes when API responds successfully`() = runTest {
+        // Arrange
+        val notes = listOf(
+            NoteDto(
+                id = 1L,
+                title = "First note",
+                content = "First content",
+            ),
+            NoteDto(
+                id = 2L,
+                title = "Second note",
+                content = "Second content",
+            )
+        )
+
+        whenever(api.getNotes()).thenReturn(
+            Response.success(
+                GetAllNotesResponse(notes = notes)
+            )
+        )
+
+        // Act
+        val result = repository.getNotes()
+
+        // Assert
+        assertEquals(AppResult.Success(notes), result)
+    }
+
+    @Test
+    fun `getNotes maps successful response with empty body to server error`() = runTest {
+        // Arrange
+        whenever(api.getNotes()).thenReturn(
+            Response.success<GetAllNotesResponse>(200, null)
+        )
+
+        // Act
+        val result = repository.getNotes()
+
+        // Assert
+        assertEquals(
+            AppResult.Error(
+                errorCategory = ErrorCategory.SERVER,
+                errorCode = ErrorCode.INTERNAL_ERROR
+            ),
+            result
+        )
+    }
+}

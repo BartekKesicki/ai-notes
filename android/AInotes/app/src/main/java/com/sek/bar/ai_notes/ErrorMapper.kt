@@ -39,22 +39,16 @@ fun mapHttpError(
 
 fun mapNetworkException(
     throwable: Throwable
-): AppResult.Error =
-    when (throwable) {
-        is SocketTimeoutException -> AppResult.Error(
-            errorCategory = ErrorCategory.NETWORK,
-            errorCode = ErrorCode.UNKNOWN
-        )
+): AppResult.Error = when (throwable) {
+    is CancellationException -> throw throwable
 
-        is IOException -> AppResult.Error(
-            errorCategory = ErrorCategory.NETWORK,
-            errorCode = ErrorCode.UNKNOWN
-        )
+    is IOException -> AppResult.Error(
+        errorCategory = ErrorCategory.NETWORK,
+        errorCode = ErrorCode.UNKNOWN
+    )
 
-        is CancellationException -> throw throwable
-
-        else -> AppResult.Error(
-            errorCategory = ErrorCategory.UNKNOWN,
-            errorCode = ErrorCode.UNKNOWN
-        )
-    }
+    else -> AppResult.Error(
+        errorCategory = ErrorCategory.UNKNOWN,
+        errorCode = ErrorCode.UNKNOWN
+    )
+}

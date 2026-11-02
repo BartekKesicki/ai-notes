@@ -52,11 +52,9 @@ class NotesRepository @Inject constructor(
                     content = content
                 )
             )
-            println("NOTE REPO POST /notes: HTTP ${response.code()}, successful=${response.isSuccessful}")
 
             if (response.isSuccessful) {
                 val body = response.body()
-                println("NOTE REPO POST BODY: ${response.body()}")
                 if (body != null) {
                     AppResult.Success(body)
                 } else {
@@ -78,14 +76,16 @@ class NotesRepository @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            println("NOTE REPO POST ERROR ${e.message} ${e.stackTrace}")
             mapNetworkException(e)
         }
     }
 
     private fun extractErrorCode(body: String): String? {
-        // Tymczasowo nie parsujemy treści błędu.
-        // Dodamy obsługę kontraktu błędów w osobnym kroku.
-        return null
+        return try {
+            org.json.JSONObject(body).optString("code")
+                .takeIf { it.isNotBlank() }
+        } catch (e: org.json.JSONException) {
+            null
+        }
     }
 }

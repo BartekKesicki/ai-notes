@@ -1,9 +1,11 @@
-package com.sek.bar.ai_notes
+package com.sek.bar.ai_notes.data.repository
 
+import com.sek.bar.ai_notes.core.result.AppResult
+import com.sek.bar.ai_notes.core.result.ErrorCategory
+import com.sek.bar.ai_notes.core.result.ErrorCode
 import kotlinx.coroutines.CancellationException
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.SocketTimeoutException
 
 
 fun mapHttpError(

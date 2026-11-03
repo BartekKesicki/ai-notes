@@ -1,4 +1,4 @@
-package com.sek.bar.ai_notes
+package com.sek.bar.ai_notes.core.result
 
 enum class ErrorCategory {
     NETWORK,

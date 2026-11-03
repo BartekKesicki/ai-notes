@@ -1,7 +1,16 @@
-package com.sek.bar.ai_notes
+package com.sek.bar.ai_notes.data.repository
 
 
+import com.sek.bar.ai_notes.data.remote.dto.ApiError
+import com.sek.bar.ai_notes.data.remote.dto.CreateNoteRequest
+import com.sek.bar.ai_notes.data.remote.dto.CreateNoteResponse
+import com.sek.bar.ai_notes.data.remote.dto.NoteDto
+import com.sek.bar.ai_notes.data.remote.api.NotesApi
+import com.sek.bar.ai_notes.core.result.AppResult
+import com.sek.bar.ai_notes.core.result.ErrorCategory
+import com.sek.bar.ai_notes.core.result.ErrorCode
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.SerializationException
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.serialization.json.Json
@@ -86,7 +95,7 @@ class NotesRepository @Inject constructor(
             Json {
                 ignoreUnknownKeys = true
             }.decodeFromString<ApiError>(body).code
-        } catch (e: kotlinx.serialization.SerializationException) {
+        } catch (e: SerializationException) {
             null
         }
     }

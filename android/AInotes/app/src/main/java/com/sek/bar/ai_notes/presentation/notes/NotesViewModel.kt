@@ -1,7 +1,10 @@
-package com.sek.bar.ai_notes
+package com.sek.bar.ai_notes.presentation.notes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sek.bar.ai_notes.core.result.AppResult
+import com.sek.bar.ai_notes.core.result.ErrorCode
+import com.sek.bar.ai_notes.data.repository.NotesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -1,7 +1,7 @@
-package com.sek.bar.ai_notes
+package com.sek.bar.ai_notes.data.remote
 
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
-import com.sek.bar.ai_notes.NotesApi
+import com.sek.bar.ai_notes.data.remote.api.NotesApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

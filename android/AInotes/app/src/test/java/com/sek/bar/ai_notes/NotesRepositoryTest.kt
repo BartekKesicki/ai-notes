@@ -1,5 +1,14 @@
 package com.sek.bar.ai_notes
 
+import com.sek.bar.ai_notes.core.result.AppResult
+import com.sek.bar.ai_notes.core.result.ErrorCategory
+import com.sek.bar.ai_notes.core.result.ErrorCode
+import com.sek.bar.ai_notes.data.remote.api.NotesApi
+import com.sek.bar.ai_notes.data.remote.dto.CreateNoteRequest
+import com.sek.bar.ai_notes.data.remote.dto.CreateNoteResponse
+import com.sek.bar.ai_notes.data.remote.dto.GetAllNotesResponse
+import com.sek.bar.ai_notes.data.remote.dto.NoteDto
+import com.sek.bar.ai_notes.data.repository.NotesRepository
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody

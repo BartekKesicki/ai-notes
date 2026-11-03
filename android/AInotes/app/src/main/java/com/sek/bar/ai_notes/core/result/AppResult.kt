@@ -1,4 +1,4 @@
-package com.sek.bar.ai_notes
+package com.sek.bar.ai_notes.core.result
 
 sealed class AppResult<out T> {
     data class Success<T>(val result: T): AppResult<T>()

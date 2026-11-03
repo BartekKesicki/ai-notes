@@ -28,6 +28,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.sek.bar.ai_notes.presentation.notes.NotesUiState
+import com.sek.bar.ai_notes.presentation.notes.NotesViewModel
 import com.sek.bar.ai_notes.ui.theme.AInotesTheme
 import dagger.hilt.android.AndroidEntryPoint
 

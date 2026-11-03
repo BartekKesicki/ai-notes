@@ -3,6 +3,9 @@ package com.sek.bar.ai_notes
 import com.sek.bar.ai_notes.core.result.AppResult
 import com.sek.bar.ai_notes.core.result.ErrorCategory
 import com.sek.bar.ai_notes.core.result.ErrorCode
+import com.sek.bar.ai_notes.data.local.dao.NotesDao
+import com.sek.bar.ai_notes.data.local.entity.NoteEntity
+import com.sek.bar.ai_notes.data.local.mapper.toEntity
 import com.sek.bar.ai_notes.data.remote.api.NotesApi
 import com.sek.bar.ai_notes.data.remote.dto.CreateNoteRequest
 import com.sek.bar.ai_notes.data.remote.dto.CreateNoteResponse
@@ -15,6 +18,9 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mockito.Mockito.mock
+import org.mockito.kotlin.verify
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import org.mockito.kotlin.whenever
 import retrofit2.Response
 
@@ -22,7 +28,94 @@ import retrofit2.Response
 class NotesRepositoryTest {
 
     private val api: NotesApi = mock()
-    private val repository = NotesRepository(api)
+    private val notesDao: NotesDao = mock()
+    private val repository = NotesRepository(api = api, notesDao = notesDao)
+
+    @Test
+    fun `getNotes saves API notes to local database when response succeeds`() = runTest {
+        // Arrange
+        val notes = listOf(
+            NoteDto(
+                id = 1L,
+                title = "First note",
+                content = "First content"
+            ),
+            NoteDto(
+                id = 2L,
+                title = "Second note",
+                content = "Second content"
+            )
+        )
+
+        whenever(api.getNotes()).thenReturn(
+            Response.success(GetAllNotesResponse(notes = notes))
+        )
+
+        // Act
+        val result = repository.getNotes()
+
+        // Assert
+        assertEquals(AppResult.Success(notes), result)
+
+        verify(notesDao).insertNotes(
+            notes.map { it.toEntity() }
+        )
+    }
+
+    @Test
+    fun `observeLocalNotes returns flow from dao`() = runTest {
+        // Arrange
+        val notes = listOf(
+            NoteEntity(
+                id = 1L,
+                title = "First note",
+                content = "First content"
+            ),
+            NoteEntity(
+                id = 2L,
+                title = "Second note",
+                content = "Second content"
+            )
+        )
+        val notesFlow = flowOf(notes)
+
+        whenever(notesDao.getAllNotes()).thenReturn(notesFlow)
+
+        // Act
+        val result = repository.observeLocalNotes()
+
+        // Assert
+        assertEquals(notes, result.first())
+        verify(notesDao).getAllNotes()
+    }
+
+    @Test
+    fun `saveLocalNote inserts note into dao and returns generated id`() = runTest {
+        // Arrange
+        val note = NoteEntity(
+            title = "Local note",
+            content = "Saved locally"
+        )
+
+        whenever(
+            notesDao.insertNote(
+                NoteEntity(
+                    title = "Local note",
+                    content = "Saved locally"
+                )
+            )
+        ).thenReturn(42L)
+
+        // Act
+        val result = repository.saveLocalNote(
+            title = "Local note",
+            content = "Saved locally"
+        )
+
+        // Assert
+        assertEquals(42L, result)
+        verify(notesDao).insertNote(note)
+    }
 
     @Test
     fun `createNote returns Success when API responds with created note`() = runTest {

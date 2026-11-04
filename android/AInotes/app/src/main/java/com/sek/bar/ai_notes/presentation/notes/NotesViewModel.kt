@@ -18,6 +18,16 @@ class NotesViewModel @Inject constructor(
     val repository: NotesRepository
 ) : ViewModel() {
 
+    init {
+        viewModelScope.launch {
+            repository.observeLocalNotes().collect { notes ->
+                _uiState.update { currentState ->
+                    currentState.copy(notes = notes)
+                }
+            }
+        }
+    }
+
     private val _uiState = MutableStateFlow(NotesUiState())
     val uiState = _uiState.asStateFlow()
 
@@ -44,12 +54,11 @@ class NotesViewModel @Inject constructor(
             }
 
             try {
-                when (
-                    val result = repository.createNote(
-                        title = normalizedTitle,
-                        content = normalizedContent
-                    )
-                ) {
+                val result = repository.createNote(
+                    title = normalizedTitle,
+                    content = normalizedContent
+                )
+                when (result) {
                     is AppResult.Success -> {
                         _uiState.update {
                             it.copy(
@@ -100,7 +109,6 @@ class NotesViewModel @Inject constructor(
                         if (requestId == latestRequestId) {
                             _uiState.update {
                                 it.copy(
-                                    notes = result.result,
                                     isLoading = false,
                                     error = null
                                 )

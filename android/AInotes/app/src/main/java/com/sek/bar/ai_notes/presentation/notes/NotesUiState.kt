@@ -1,9 +1,9 @@
 package com.sek.bar.ai_notes.presentation.notes
 
 import com.sek.bar.ai_notes.core.result.ErrorCode
-import com.sek.bar.ai_notes.data.remote.dto.NoteDto
+import com.sek.bar.ai_notes.data.local.entity.NoteEntity
 
-data class NotesUiState(val notes: List<NoteDto> = emptyList(),
+data class NotesUiState(val notes: List<NoteEntity> = emptyList(),
                         val isLoading: Boolean = false,
                         val error: ErrorCode? = null,
                         val isSaving: Boolean = false,

@@ -37,6 +37,7 @@ class NotesDaoTest {
     @Test
     fun insertNote_thenObserveAllNotes_returnsInsertedNote() = runTest {
         val note = NoteEntity(
+            id = 1L,
             title = "Room test",
             content = "Saved in memory"
         )

@@ -5,7 +5,7 @@ import com.sek.bar.ai_notes.data.remote.dto.NoteDto
 
 fun NoteDto.toEntity(): NoteEntity {
     return NoteEntity(
-        id = id ?: 0,
+        id = id,
         title = title,
         content = content
     )

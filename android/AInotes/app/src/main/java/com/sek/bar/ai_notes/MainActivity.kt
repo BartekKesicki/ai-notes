@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -24,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -51,6 +53,7 @@ class MainActivity : ComponentActivity() {
                     NotesScreen(
                         uiState = uiState,
                         onCreateNote = viewModel::createNote,
+                        onLoadNotes = viewModel::loadNotes,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -64,10 +67,22 @@ class MainActivity : ComponentActivity() {
 fun NotesScreen(
     uiState: NotesUiState,
     onCreateNote: (String, String) -> Unit,
+    onLoadNotes: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var title by remember { mutableStateOf("") }
     var content by remember { mutableStateOf("") }
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(Unit) {
+        onLoadNotes.invoke()
+    }
+
+    LaunchedEffect(uiState.notes.firstOrNull()?.id) {
+        if (uiState.notes.isNotEmpty()) {
+            listState.animateScrollToItem(0)
+        }
+    }
 
     Column(
         modifier = modifier
@@ -137,7 +152,8 @@ fun NotesScreen(
             Text("Brak notatek")
         } else {
             LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                state = listState,
             ) {
                 items(
                     items = uiState.notes,

@@ -90,34 +90,6 @@ class NotesRepositoryTest {
     }
 
     @Test
-    fun `saveLocalNote inserts note into dao and returns generated id`() = runTest {
-        // Arrange
-        val note = NoteEntity(
-            title = "Local note",
-            content = "Saved locally"
-        )
-
-        whenever(
-            notesDao.insertNote(
-                NoteEntity(
-                    title = "Local note",
-                    content = "Saved locally"
-                )
-            )
-        ).thenReturn(42L)
-
-        // Act
-        val result = repository.saveLocalNote(
-            title = "Local note",
-            content = "Saved locally"
-        )
-
-        // Assert
-        assertEquals(42L, result)
-        verify(notesDao).insertNote(note)
-    }
-
-    @Test
     fun `createNote returns Success when API responds with created note`() = runTest {
         // Arrange
         val expected = CreateNoteResponse(id = 42L)

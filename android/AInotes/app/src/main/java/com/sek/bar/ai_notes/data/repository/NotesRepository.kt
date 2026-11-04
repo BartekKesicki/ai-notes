@@ -28,18 +28,6 @@ class NotesRepository @Inject constructor(
         return notesDao.getAllNotes()
     }
 
-    suspend fun saveLocalNote(
-        title: String,
-        content: String
-    ): Long {
-        val note = NoteEntity(
-            title = title,
-            content = content
-        )
-
-        return notesDao.insertNote(note)
-    }
-
     suspend fun getNotes(): AppResult<List<NoteDto>> {
         return try {
             val response = api.getNotes()

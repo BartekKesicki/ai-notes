@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,9 +36,33 @@ class NotesDaoTest {
     }
 
     @Test
+    fun getUnsyncedNotes_returnsOnlyUnsyncedNotes() = runTest {
+        val unsyncedNote = NoteEntity(
+            title = "Offline",
+            content = "Not synced",
+            isSynced = false
+        )
+        val syncedNote = NoteEntity(
+            serverId = 42L,
+            title = "Online",
+            content = "Already synced",
+            isSynced = true
+        )
+
+        dao.insertNote(unsyncedNote)
+        dao.insertNote(syncedNote)
+
+        val result = dao.getUnsyncedNotes()
+
+        assertEquals(1, result.size)
+        assertEquals("Offline", result.single().title)
+        assertNull(result.single().serverId)
+    }
+
+    @Test
     fun insertNote_thenObserveAllNotes_returnsInsertedNote() = runTest {
         val note = NoteEntity(
-            id = 1L,
+            localId = 1L,
             title = "Room test",
             content = "Saved in memory"
         )
@@ -47,7 +72,7 @@ class NotesDaoTest {
 
         assertEquals(1, insertedId)
         assertEquals(
-            listOf(note.copy(id = insertedId)),
+            listOf(note.copy(localId = insertedId)),
             result
         )
     }

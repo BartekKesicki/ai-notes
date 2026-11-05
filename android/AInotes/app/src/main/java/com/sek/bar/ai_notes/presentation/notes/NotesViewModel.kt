@@ -33,6 +33,11 @@ class NotesViewModel @Inject constructor(
 
     private var latestRequestId = 0L
 
+    fun syncPendingNotes() {
+        viewModelScope.launch {
+            repository.syncPendingNotes()
+        }
+    }
 
     fun createNote(title: String, content: String) {
         val normalizedTitle = title.trim()

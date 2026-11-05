@@ -21,6 +21,7 @@ import org.mockito.Mockito.mock
 import org.mockito.kotlin.verify
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.whenever
 import retrofit2.Response
 
@@ -30,6 +31,23 @@ class NotesRepositoryTest {
     private val api: NotesApi = mock()
     private val notesDao: NotesDao = mock()
     private val repository = NotesRepository(api = api, notesDao = notesDao)
+
+    @Test
+    fun `createLocalNote inserts unsynced note into dao`() = runTest {
+        val title = "Offline note"
+        val content = "Created without network"
+
+        repository.createLocalNote(title, content)
+
+        verify(notesDao).insertNote(
+            argThat { note ->
+                note.serverId == null &&
+                        note.title == title &&
+                        note.content == content &&
+                        !note.isSynced
+            }
+        )
+    }
 
     @Test
     fun `getNotes saves API notes to local database when response succeeds`() = runTest {
@@ -67,12 +85,12 @@ class NotesRepositoryTest {
         // Arrange
         val notes = listOf(
             NoteEntity(
-                id = 1L,
+                localId = 1L,
                 title = "First note",
                 content = "First content"
             ),
             NoteEntity(
-                id = 2L,
+                localId = 2L,
                 title = "Second note",
                 content = "Second content"
             )

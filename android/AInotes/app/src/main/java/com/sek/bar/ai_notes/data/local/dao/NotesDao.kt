@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface NotesDao {
 
-    @Query("SELECT * FROM notes ORDER BY id DESC")
+    @Query("SELECT * FROM notes ORDER BY localId DESC")
     fun getAllNotes(): Flow<List<NoteEntity>>
 
     @Upsert
@@ -19,6 +19,22 @@ interface NotesDao {
     @Upsert
     suspend fun insertNotes(notes: List<NoteEntity>)
 
-    @Query("DELETE FROM notes WHERE id = :noteId")
+    @Query("DELETE FROM notes WHERE localId = :noteId")
     suspend fun deleteNote(noteId: Long)
+
+    @Query("SELECT * FROM notes WHERE isSynced = 0 ORDER BY localId ASC")
+    suspend fun getUnsyncedNotes(): List<NoteEntity>
+
+    @Query("""
+        UPDATE notes
+        SET serverId = :serverId, isSynced = 1
+        WHERE localId = :localId
+    """)
+    suspend fun markNoteSynced(
+        localId: Long,
+        serverId: Long
+    )
+
+    @Query("SELECT * FROM notes WHERE serverId = :serverId LIMIT 1")
+    suspend fun getNoteByServerId(serverId: Long): NoteEntity?
 }

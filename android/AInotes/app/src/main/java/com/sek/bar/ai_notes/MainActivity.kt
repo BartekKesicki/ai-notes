@@ -28,6 +28,8 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -39,6 +41,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.sek.bar.ai_notes.presentation.notes.NotesUiEvent
 import com.sek.bar.ai_notes.presentation.notes.NotesUiState
 import com.sek.bar.ai_notes.presentation.notes.NotesViewModel
 import com.sek.bar.ai_notes.ui.theme.AInotesTheme
@@ -60,6 +63,19 @@ class MainActivity : ComponentActivity() {
 
                 val drawerState = rememberDrawerState(DrawerValue.Closed)
                 val scope = rememberCoroutineScope()
+                val snackbarHostState = remember {
+                    SnackbarHostState()
+                }
+
+                LaunchedEffect(viewModel) {
+                    viewModel.events.collect { event ->
+                        when (event) {
+                            is NotesUiEvent.ShowSnackbar -> {
+                                snackbarHostState.showSnackbar(event.message)
+                            }
+                        }
+                    }
+                }
 
                 ModalNavigationDrawer(
                     drawerState = drawerState,
@@ -85,6 +101,9 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Scaffold(
                         modifier = Modifier.fillMaxSize(),
+                        snackbarHost = {
+                            SnackbarHost(hostState = snackbarHostState)
+                        },
                         topBar = {
                             TopAppBar(
                                 title = { Text("AI Notes") },
@@ -105,7 +124,8 @@ class MainActivity : ComponentActivity() {
                         NotesScreen(
                             uiState = uiState,
                             onCreateNote = viewModel::createNote,
-                            onLoadNotes = viewModel::loadNotes,
+                            onLoadNotes = viewModel::refreshRemoteNotes,
+                            onClearSaveFeedback = viewModel::clearSaveFeedback,
                             modifier = Modifier.padding(innerPadding)
                         )
                     }
@@ -121,6 +141,7 @@ fun NotesScreen(
     uiState: NotesUiState,
     onCreateNote: (String, String) -> Unit,
     onLoadNotes: () -> Unit,
+    onClearSaveFeedback: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var title by remember { mutableStateOf("") }
@@ -150,8 +171,11 @@ fun NotesScreen(
 
         OutlinedTextField(
             value = title,
-            onValueChange = { title = it },
-            label = { Text("Tytuł") },
+            onValueChange = {
+                title = it
+                onClearSaveFeedback()
+            },
+            label = { Text("Title") },
             singleLine = true,
             enabled = !uiState.isSaving,
             modifier = Modifier.fillMaxWidth()
@@ -159,8 +183,11 @@ fun NotesScreen(
 
         OutlinedTextField(
             value = content,
-            onValueChange = { content = it },
-            label = { Text("Treść notatki") },
+            onValueChange = {
+                content = it
+                onClearSaveFeedback()
+            },
+            label = { Text("Content") },
             minLines = 3,
             enabled = !uiState.isSaving,
             modifier = Modifier.fillMaxWidth()
@@ -176,33 +203,40 @@ fun NotesScreen(
             if (uiState.isSaving) {
                 CircularProgressIndicator()
             } else {
-                Text("Zapisz notatkę")
+                Text("Save note")
             }
         }
 
         uiState.saveError?.let {
             Text(
-                text = "Nie udało się zapisać notatki: $it",
+                text = "Save note failed: $it",
                 color = MaterialTheme.colorScheme.error
             )
         }
 
-        uiState.error?.let {
+        uiState.saveMessage?.let {
             Text(
-                text = "Nie udało się pobrać notatek: $it",
+                text = it,
+                color = MaterialTheme.colorScheme.tertiary
+            )
+        }
+
+        uiState.refreshError?.let {
+            Text(
+                text = "Note refresh failed: $it",
                 color = MaterialTheme.colorScheme.error
             )
         }
 
         Text(
-            text = "Twoje notatki",
+            text = "Your notes",
             style = MaterialTheme.typography.titleLarge
         )
 
         if (uiState.isLoading && uiState.notes.isEmpty()) {
             CircularProgressIndicator()
         } else if (uiState.notes.isEmpty()) {
-            Text("Brak notatek")
+            Text("No notes")
         } else {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp),

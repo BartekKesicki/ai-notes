@@ -4,11 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sek.bar.ai_notes.core.result.AppResult
 import com.sek.bar.ai_notes.core.result.ErrorCode
+import com.sek.bar.ai_notes.core.result.SyncResult
 import com.sek.bar.ai_notes.data.repository.NotesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -17,6 +20,12 @@ import javax.inject.Inject
 class NotesViewModel @Inject constructor(
     val repository: NotesRepository
 ) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(NotesUiState())
+    val uiState = _uiState.asStateFlow()
+
+    private val _events = Channel<NotesUiEvent>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
 
     init {
         viewModelScope.launch {
@@ -28,14 +37,22 @@ class NotesViewModel @Inject constructor(
         }
     }
 
-    private val _uiState = MutableStateFlow(NotesUiState())
-    val uiState = _uiState.asStateFlow()
-
-    private var latestRequestId = 0L
-
     fun syncPendingNotes() {
         viewModelScope.launch {
-            repository.syncPendingNotes()
+            clearSaveFeedback()
+            val result = repository.syncPendingNotes()
+            val message = when (result) {
+                SyncResult.Success ->
+                    "Synchronization completed"
+
+                SyncResult.PartialError ->
+                    "Some notes were synchronized. Others are still pending"
+
+                SyncResult.Error ->
+                    "Synchronization failed"
+            }
+
+            _events.send(NotesUiEvent.ShowSnackbar(message))
         }
     }
 
@@ -45,7 +62,10 @@ class NotesViewModel @Inject constructor(
 
         if (normalizedTitle.isBlank() || normalizedContent.isBlank()) {
             _uiState.update {
-                it.copy(saveError = ErrorCode.UNKNOWN)
+                it.copy(
+                    saveError = ErrorCode.UNKNOWN,
+                    saveMessage = null
+                )
             }
             return
         }
@@ -54,31 +74,34 @@ class NotesViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     isSaving = true,
-                    saveError = null
+                    saveError = null,
+                    saveMessage = null
                 )
             }
 
             try {
-                val result = repository.createNote(
-                    title = normalizedTitle,
-                    content = normalizedContent
-                )
-                when (result) {
+                when (
+                    val result = repository.createNote(
+                        title = normalizedTitle,
+                        content = normalizedContent
+                    )
+                ) {
                     is AppResult.Success -> {
                         _uiState.update {
                             it.copy(
                                 isSaving = false,
-                                saveError = null
+                                saveError = null,
+                                saveMessage = "Note saved locally (not yet synchronized with server)."
                             )
                         }
-                        loadNotes()
                     }
 
                     is AppResult.Error -> {
                         _uiState.update {
                             it.copy(
                                 isSaving = false,
-                                saveError = result.errorCode
+                                saveError = result.errorCode,
+                                saveMessage = null
                             )
                         }
                     }
@@ -89,7 +112,9 @@ class NotesViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        saveError = ErrorCode.INTERNAL_ERROR
+                        isRefreshing = false,
+                        saveError = ErrorCode.INTERNAL_ERROR,
+                        saveMessage = null
                     )
                 }
             }
@@ -97,44 +122,56 @@ class NotesViewModel @Inject constructor(
     }
 
 
-    fun loadNotes() {
-        val requestId = ++latestRequestId
-
-        _uiState.update {
-            it.copy(
-                isLoading = true,
-                error = null
-            )
-        }
-
+    fun refreshRemoteNotes() {
         viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isRefreshing = true,
+                    refreshError = null,
+                    saveMessage = null,
+                    saveError = null
+                )
+            }
+
             try {
                 when (val result = repository.getNotes()) {
                     is AppResult.Success -> {
-                        if (requestId == latestRequestId) {
-                            _uiState.update {
-                                it.copy(
-                                    isLoading = false,
-                                    error = null
-                                )
-                            }
+                        _uiState.update {
+                            it.copy(
+                                isRefreshing = false,
+                                refreshError = null
+                            )
                         }
                     }
 
                     is AppResult.Error -> {
-                        if (requestId == latestRequestId) {
-                            _uiState.update {
-                                it.copy(
-                                    isLoading = false,
-                                    error = result.errorCode
-                                )
-                            }
+                        _uiState.update {
+                            it.copy(
+                                isRefreshing = false,
+                                refreshError = result.errorCode
+                            )
                         }
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isRefreshing = false,
+                        refreshError = ErrorCode.INTERNAL_ERROR
+                    )
+                }
             }
+        }
+    }
+
+    fun clearSaveFeedback() {
+        _uiState.update {
+            it.copy(
+                saveError = null,
+                saveMessage = null
+            )
         }
     }
 }

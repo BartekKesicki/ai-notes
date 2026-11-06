@@ -1,6 +1,5 @@
 package com.sek.bar.ai_notes.data.repository
 
-import com.sek.bar.ai_notes.RetrofitClient.notesApi
 import com.sek.bar.ai_notes.data.remote.dto.ApiError
 import com.sek.bar.ai_notes.data.remote.dto.CreateNoteRequest
 import com.sek.bar.ai_notes.data.remote.dto.CreateNoteResponse
@@ -9,10 +8,10 @@ import com.sek.bar.ai_notes.data.remote.api.NotesApi
 import com.sek.bar.ai_notes.core.result.AppResult
 import com.sek.bar.ai_notes.core.result.ErrorCategory
 import com.sek.bar.ai_notes.core.result.ErrorCode
+import com.sek.bar.ai_notes.core.result.SyncResult
 import com.sek.bar.ai_notes.data.local.dao.NotesDao
 import com.sek.bar.ai_notes.data.local.entity.NoteEntity
 import com.sek.bar.ai_notes.data.local.mapper.toEntity
-import com.sek.bar.ai_notes.data.remote.dto.GetAllNotesResponse
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
@@ -85,42 +84,55 @@ class NotesRepository @Inject constructor(
         title: String,
         content: String
     ): AppResult<Unit> {
-        notesDao.insertNote(
-            NoteEntity(
-                title = title,
-                content = content,
-                isSynced = false
+        return try {
+            createLocalNote(title, content)
+            AppResult.Success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppResult.Error(
+                errorCategory = ErrorCategory.LOCAL,
+                errorCode = ErrorCode.INTERNAL_ERROR
             )
-        )
-
-        syncPendingNotes()
-
-        return AppResult.Success(Unit)
+        }
     }
 
-    suspend fun syncPendingNotes() {
+    suspend fun syncPendingNotes(): SyncResult {
         syncMutex.withLock {
-            val pendingNotes = notesDao.getUnsyncedNotes()
+            try {
+                val pendingNotes = notesDao.getUnsyncedNotes()
 
-            for (note in pendingNotes) {
-                when (
-                    val result = createRemoteNote(
-                        title = note.title,
-                        content = note.content
-                    )
-                ) {
-                    is AppResult.Success -> {
-                        notesDao.markNoteSynced(
-                            localId = note.localId,
-                            serverId = result.result.id
+                for (note in pendingNotes) {
+                    when (
+                        val result = createRemoteNote(
+                            title = note.title,
+                            content = note.content
                         )
-                    }
+                    ) {
+                        is AppResult.Success -> {
+                            notesDao.markNoteSynced(
+                                localId = note.localId,
+                                serverId = result.result.id
+                            )
+                        }
 
-                    is AppResult.Error -> {
-                        // Pozostaw notatkę do ponownej próby.
-                        continue
+                        is AppResult.Error -> {
+                            // Pozostaw notatkę do ponownej próby.
+                            continue
+                        }
                     }
                 }
+
+                val remainingNotes = notesDao.getUnsyncedNotes()
+                return when {
+                    remainingNotes.isEmpty() -> SyncResult.Success
+                    remainingNotes.size < pendingNotes.size -> SyncResult.PartialError
+                    else -> SyncResult.Error
+                }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                return SyncResult.Error
             }
         }
     }

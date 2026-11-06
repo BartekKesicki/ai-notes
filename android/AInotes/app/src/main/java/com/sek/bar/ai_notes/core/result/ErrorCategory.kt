@@ -6,5 +6,6 @@ enum class ErrorCategory {
     SERVER,
     CONFLICT,
     VALIDATION,
+    LOCAL,
     UNKNOWN
 }

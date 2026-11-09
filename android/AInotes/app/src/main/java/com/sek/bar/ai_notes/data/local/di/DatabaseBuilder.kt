@@ -3,6 +3,7 @@ package com.sek.bar.ai_notes.data.local.di
 import android.content.Context
 import androidx.room.Room
 import com.sek.bar.ai_notes.data.local.NotesDatabase
+import com.sek.bar.ai_notes.data.local.dao.AiSummaryDao
 import com.sek.bar.ai_notes.data.local.dao.NotesDao
 import dagger.Module
 import dagger.Provides
@@ -31,4 +32,9 @@ object DatabaseModule {
     fun provideNotesDao(
         database: NotesDatabase
     ): NotesDao = database.notesDao()
+
+    @Provides
+    fun provideAiSummaryNotesDao(
+        database: NotesDatabase
+    ): AiSummaryDao = database.aiSummaryDao()
 }

@@ -5,4 +5,6 @@ sealed interface AiSummaryUiState {
     data object Processing: AiSummaryUiState
     data class Completed(val text: String): AiSummaryUiState
     data class Failed(val message: String): AiSummaryUiState
+    data object TimeOut: AiSummaryUiState
+    data object Idle: AiSummaryUiState
 }

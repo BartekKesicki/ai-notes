@@ -5,6 +5,7 @@ import com.sek.bar.ai_notes.data.local.entity.AiSummaryEntity
 import com.sek.bar.ai_notes.data.local.mapper.toEntity
 import com.sek.bar.ai_notes.data.remote.api.NotesApi
 import com.sek.bar.ai_notes.presentation.model.AiSummaryStatus
+import com.sek.bar.ai_notes.presentation.model.PollingResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -33,8 +34,9 @@ class AiSummaryRepository(
 
     suspend fun pollSummary(
         summaryId: Long,
-        noteLocalId: Long
-    ) {
+        noteLocalId: Long,
+        onStatusChanged: (AiSummaryStatus) -> Unit
+    ): PollingResult {
         var attempts = 0
         val maxAttempts = 20
 
@@ -45,18 +47,32 @@ class AiSummaryRepository(
 
                 aiSummaryDao.insertAiSummary(dto.toEntity(noteLocalId))
 
+                onStatusChanged(dto.status)
                 when (dto.status) {
-                    AiSummaryStatus.PENDING,
+                    AiSummaryStatus.PENDING -> {
+
+                        onStatusChanged.invoke(AiSummaryStatus.PENDING)
+                    }
                     AiSummaryStatus.PROCESSING -> {
                         attempts++
                         delay(3000.milliseconds)
                     }
-                    AiSummaryStatus.COMPLETED,
-                    AiSummaryStatus.FAILED -> return
+                    AiSummaryStatus.COMPLETED -> {
+                        val content = dto.aiContent
+                            ?: return PollingResult.Failed(
+                                message = "AI summary completed without content"
+                            )
+
+                        return PollingResult.Completed(text = content)
+                    }
+                    AiSummaryStatus.FAILED -> {
+                        return PollingResult.Failed(message = "Generate AI content failed")
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
             }
         }
+        return PollingResult.TimedOut
     }
 }

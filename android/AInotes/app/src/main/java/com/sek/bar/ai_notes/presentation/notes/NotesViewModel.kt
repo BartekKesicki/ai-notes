@@ -7,6 +7,8 @@ import com.sek.bar.ai_notes.core.result.ErrorCode
 import com.sek.bar.ai_notes.core.result.SyncResult
 import com.sek.bar.ai_notes.data.repository.AiSummaryRepository
 import com.sek.bar.ai_notes.data.repository.NotesRepository
+import com.sek.bar.ai_notes.presentation.model.AiSummaryStatus
+import com.sek.bar.ai_notes.presentation.model.PollingResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -28,6 +30,11 @@ class NotesViewModel @Inject constructor(
 
     private val _events = Channel<NotesUiEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
+
+    private val _aiSummaryStates =
+        MutableStateFlow<Map<Long, AiSummaryUiState>>(emptyMap())
+
+    val aiSummaryStates = _aiSummaryStates.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -170,12 +177,63 @@ class NotesViewModel @Inject constructor(
 
     fun startPolling(summaryId: Long, noteLocalId: Long) {
         viewModelScope.launch {
+            updateSummaryState(
+                noteLocalId,
+                AiSummaryUiState.Processing
+            )
             try {
-                aiSummaryRepository.pollSummary(summaryId, noteLocalId)
+                when (val pollResult = aiSummaryRepository.pollSummary(
+                    summaryId = summaryId,
+                    noteLocalId = noteLocalId,
+                    onStatusChanged = { status ->
+                        when (status) {
+                            AiSummaryStatus.PENDING -> {
+                                updateSummaryState(
+                                    noteLocalId,
+                                    AiSummaryUiState.Pending
+                                )
+                            }
+
+                            AiSummaryStatus.PROCESSING -> {
+                                updateSummaryState(
+                                    noteLocalId,
+                                    AiSummaryUiState.Processing
+                                )
+                            }
+
+                            else -> Unit
+                        }
+                    })) {
+                    is PollingResult.Completed -> {
+                        updateSummaryState(
+                            noteLocalId,
+                            AiSummaryUiState.Completed(pollResult.text)
+                        )
+                    }
+
+                    is PollingResult.Failed -> {
+                        updateSummaryState(
+                            noteLocalId,
+                            AiSummaryUiState.Failed(message = pollResult.message)
+                        )
+                    }
+
+                    PollingResult.TimedOut -> {
+                        updateSummaryState(
+                            noteLocalId,
+                            AiSummaryUiState.TimeOut
+                        )
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Aktualizacja UiState i pokazanie błędu
+                updateSummaryState(
+                    noteLocalId,
+                    AiSummaryUiState.Failed(
+                        e.message ?: "Something went wrong"
+                    )
+                )
             }
         }
     }
@@ -186,6 +244,15 @@ class NotesViewModel @Inject constructor(
                 saveError = null,
                 saveMessage = null
             )
+        }
+    }
+
+    private fun updateSummaryState(
+        noteLocalId: Long,
+        state: AiSummaryUiState
+    ) {
+        _aiSummaryStates.update { current ->
+            current + (noteLocalId to state)
         }
     }
 }

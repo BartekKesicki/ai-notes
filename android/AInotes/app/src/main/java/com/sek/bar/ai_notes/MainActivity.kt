@@ -6,14 +6,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -38,9 +42,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sek.bar.ai_notes.presentation.notes.AiSummaryUiState
 import com.sek.bar.ai_notes.presentation.notes.NotesUiEvent
 import com.sek.bar.ai_notes.presentation.notes.NotesUiState
 import com.sek.bar.ai_notes.presentation.notes.NotesViewModel
@@ -60,6 +70,7 @@ class MainActivity : ComponentActivity() {
             AInotesTheme {
                 val viewModel: NotesViewModel = hiltViewModel()
                 val uiState by viewModel.uiState.collectAsState()
+                val aiSummaryStates by viewModel.aiSummaryStates.collectAsStateWithLifecycle()
 
                 val drawerState = rememberDrawerState(DrawerValue.Closed)
                 val scope = rememberCoroutineScope()
@@ -126,6 +137,7 @@ class MainActivity : ComponentActivity() {
                             onCreateNote = viewModel::createNote,
                             onLoadNotes = viewModel::refreshRemoteNotes,
                             onClearSaveFeedback = viewModel::clearSaveFeedback,
+                            summaryStates = aiSummaryStates,
                             modifier = Modifier.padding(innerPadding)
                         )
                     }
@@ -142,6 +154,7 @@ fun NotesScreen(
     onCreateNote: (String, String) -> Unit,
     onLoadNotes: () -> Unit,
     onClearSaveFeedback: () -> Unit,
+    summaryStates: Map<Long, AiSummaryUiState>,
     modifier: Modifier = Modifier
 ) {
     var title by remember { mutableStateOf("") }
@@ -258,10 +271,56 @@ fun NotesScreen(
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(note.content)
+                            Box(
+                                modifier = Modifier.height(12.dp)
+                            )
+                            NotesItemAiSection(
+                                noteId = note.localId,
+                                summaryStates = summaryStates
+                            )
+
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun NotesItemAiSection(
+    noteId: Long,
+    summaryStates: Map<Long, AiSummaryUiState>
+) {
+    Column{
+        Text("AI content:", fontWeight = FontWeight.Bold)
+        when (val summaryState = summaryStates[noteId] ?: AiSummaryUiState.Idle) {
+            AiSummaryUiState.Idle ->
+                Text("No AI summary")
+
+            AiSummaryUiState.Pending ->
+                Text("Waiting for AI...")
+
+            AiSummaryUiState.Processing ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp
+                    )
+                    Text("Generating AI summary...")
+                }
+
+            is AiSummaryUiState.Completed ->
+                Text(summaryState.text)
+
+            is AiSummaryUiState.Failed ->
+                Text("Error: ${summaryState.message}")
+
+            AiSummaryUiState.TimeOut ->
+                Text("AI generation is taking too long")
         }
     }
 }

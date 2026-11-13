@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.sek.bar.ai_notes.core.result.AppResult
 import com.sek.bar.ai_notes.core.result.ErrorCode
 import com.sek.bar.ai_notes.core.result.SyncResult
+import com.sek.bar.ai_notes.data.repository.AiSummaryRepository
 import com.sek.bar.ai_notes.data.repository.NotesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -18,7 +19,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class NotesViewModel @Inject constructor(
-    val repository: NotesRepository
+    val repository: NotesRepository,
+    val aiSummaryRepository: AiSummaryRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(NotesUiState())
@@ -162,6 +164,18 @@ class NotesViewModel @Inject constructor(
                         refreshError = ErrorCode.INTERNAL_ERROR
                     )
                 }
+            }
+        }
+    }
+
+    fun startPolling(summaryId: Long, noteLocalId: Long) {
+        viewModelScope.launch {
+            try {
+                aiSummaryRepository.pollSummary(summaryId, noteLocalId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Aktualizacja UiState i pokazanie błędu
             }
         }
     }

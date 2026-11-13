@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.sek.bar.ai_notes.presentation.model.AiSummaryStatus
 
 @Entity(
     tableName = "ai_summaries",
@@ -28,7 +29,7 @@ data class AiSummaryEntity(
     @ColumnInfo(name = "ai_content")
     val aiContent: String? = null,
 
-    val status: String,
+    val status: AiSummaryStatus,
 
     @ColumnInfo(name = "note_version")
     val noteVersion: Int,

@@ -12,7 +12,7 @@ import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
-import kotlin.time.Instant
+import java.time.Instant
 
 @Entity
 @Table(name = "ai_summaries")

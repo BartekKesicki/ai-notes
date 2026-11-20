@@ -6,6 +6,6 @@ import com.notes.notes.api.model.Note
 interface AiSummaryService {
     fun createPendingSummary(
         note: Note,
-        noteVersion: Int
+        noteVersion: Long
     ): AiSummary
 }

@@ -6,7 +6,8 @@ import com.notes.notes.api.model.Note
 fun Note.toEntity(): NoteEntity = NoteEntity(
     title = this.title,
     content = this.content,
-    createdAt = this.createdAt
+    createdAt = this.createdAt,
+    version = this.version
 )
 
 fun NoteEntity.toNote(): Note = Note(
@@ -14,6 +15,7 @@ fun NoteEntity.toNote(): Note = Note(
     title = this.title,
     content = this.content,
     createdAt = this.createdAt,
+    version = this.version
 )
 
 fun List<NoteEntity>.toNotes(): List<Note> = this.map { it.toNote() }

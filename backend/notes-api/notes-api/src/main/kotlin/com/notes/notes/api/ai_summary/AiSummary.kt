@@ -33,7 +33,7 @@ class AiSummary(
     val aiContent: String? = null,
 
     @Column(name = "note_version", nullable = false)
-    val noteVersion: Int,
+    val noteVersion: Long,
 
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant

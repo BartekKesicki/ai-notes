@@ -13,7 +13,7 @@ class AiSummaryServiceImpl(
 ): AiSummaryService {
     override fun createPendingSummary(
         note: Note,
-        noteVersion: Int
+        noteVersion: Long
     ): AiSummary {
         val summary = AiSummary(
             note = note,

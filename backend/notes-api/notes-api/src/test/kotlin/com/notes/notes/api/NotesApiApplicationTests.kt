@@ -3,6 +3,7 @@ package com.notes.notes.api
 import com.notes.notes.api.adapter.NotePersistenceAdapter
 import com.notes.notes.api.exception.NoteNotFoundException
 import com.notes.notes.api.model.Note
+import com.notes.notes.api.service.AiSummaryService
 import com.notes.notes.api.service.NoteServiceImpl
 import io.mockk.Runs
 import io.mockk.every
@@ -21,13 +22,15 @@ class NotesApiApplicationTests {
 	@Test
 	fun `when get note by id then return the note`() {
 		val adapter = mockk<NotePersistenceAdapter>()
-		val service = com.notes.notes.api.service.NoteServiceImpl(adapter)
+		val aiSummaryService = mockk<AiSummaryService>()
+		val service = NoteServiceImpl(adapter, aiSummaryService)
 
 		val expectedNote = Note(
 			id = 5,
 			title = "Test",
 			content = "Hello",
-			createdAt = Instant.now()
+			createdAt = Instant.now(),
+			version = 1
 		)
 
 		every { adapter.findById(5) } returns expectedNote
@@ -40,7 +43,8 @@ class NotesApiApplicationTests {
 	@Test
 	fun `when get note by id then return null`() {
 		val adapter = mockk<NotePersistenceAdapter>()
-		val service = NoteServiceImpl(adapter)
+		val aiSummaryService = mockk<AiSummaryService>()
+		val service = NoteServiceImpl(adapter, aiSummaryService)
 
 		every { adapter.findById(5) } returns null
 
@@ -52,7 +56,8 @@ class NotesApiApplicationTests {
 	@Test
 	fun `when delete note then call adapter`() {
 		val adapter = mockk<NotePersistenceAdapter>()
-		val service = NoteServiceImpl(adapter)
+		val aiSummaryService = mockk<AiSummaryService>()
+		val service = NoteServiceImpl(adapter, aiSummaryService)
 
 		every { adapter.delete(5) } just Runs
 

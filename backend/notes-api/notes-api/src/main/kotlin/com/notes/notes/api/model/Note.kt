@@ -6,5 +6,6 @@ data class Note(
     var id: Long? = null,
     var title: String,
     var content: String,
+    val version: Long,
     var createdAt: Instant,
 )

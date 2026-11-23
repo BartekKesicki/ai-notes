@@ -85,7 +85,8 @@ class NotesRepository @Inject constructor(
         content: String
     ): AppResult<Unit> {
         return try {
-            createLocalNote(title, content)
+            createLocalNote(title = title, content = content)
+            syncPendingNotes()
             AppResult.Success(Unit)
         } catch (e: CancellationException) {
             throw e

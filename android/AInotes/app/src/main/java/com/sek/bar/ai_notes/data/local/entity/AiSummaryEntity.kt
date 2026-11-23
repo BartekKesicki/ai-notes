@@ -13,11 +13,11 @@ import com.sek.bar.ai_notes.presentation.model.AiSummaryStatus
         ForeignKey(
             entity = NoteEntity::class,
             parentColumns = ["localId"],
-            childColumns = ["noteLocalId"],
+            childColumns = ["note_local_id"],
             onDelete = ForeignKey.CASCADE
         )
     ],
-    indices = [Index("noteLocalId")]
+    indices = [Index("note_local_id")]
 )
 data class AiSummaryEntity(
     @PrimaryKey

@@ -1,6 +1,6 @@
 package com.notes.notes.api.ai_summary
 
-import com.notes.notes.api.model.Note
+import com.notes.notes.api.entity.NoteEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
@@ -24,7 +24,7 @@ class AiSummary(
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "note_id", nullable = false)
-    val note: Note,
+    val note: NoteEntity,
 
     @Enumerated(EnumType.STRING)
     val status: AiSummaryStatus,

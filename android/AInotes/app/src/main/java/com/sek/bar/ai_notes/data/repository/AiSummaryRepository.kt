@@ -9,9 +9,10 @@ import com.sek.bar.ai_notes.presentation.model.PollingResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
-class AiSummaryRepository(
+class AiSummaryRepository @Inject constructor(
     private val api: NotesApi,
     private val aiSummaryDao: AiSummaryDao
 ) {

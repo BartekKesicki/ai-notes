@@ -3,6 +3,7 @@ package com.notes.notes.api
 import com.notes.notes.api.adapter.NotePersistenceAdapter
 import com.notes.notes.api.exception.NoteNotFoundException
 import com.notes.notes.api.model.Note
+import com.notes.notes.api.repository.OutboxEventRepository
 import com.notes.notes.api.service.AiSummaryService
 import com.notes.notes.api.service.NoteServiceImpl
 import io.mockk.Runs
@@ -23,7 +24,8 @@ class NotesApiApplicationTests {
 	fun `when get note by id then return the note`() {
 		val adapter = mockk<NotePersistenceAdapter>()
 		val aiSummaryService = mockk<AiSummaryService>()
-		val service = NoteServiceImpl(adapter, aiSummaryService)
+		val outboxEventRepository = mockk<OutboxEventRepository>()
+		val service = NoteServiceImpl(adapter, aiSummaryService, outboxEventRepository)
 
 		val expectedNote = Note(
 			id = 5,
@@ -44,7 +46,8 @@ class NotesApiApplicationTests {
 	fun `when get note by id then return null`() {
 		val adapter = mockk<NotePersistenceAdapter>()
 		val aiSummaryService = mockk<AiSummaryService>()
-		val service = NoteServiceImpl(adapter, aiSummaryService)
+		val outboxEventRepository = mockk<OutboxEventRepository>()
+		val service = NoteServiceImpl(adapter, aiSummaryService, outboxEventRepository)
 
 		every { adapter.findById(5) } returns null
 
@@ -57,7 +60,8 @@ class NotesApiApplicationTests {
 	fun `when delete note then call adapter`() {
 		val adapter = mockk<NotePersistenceAdapter>()
 		val aiSummaryService = mockk<AiSummaryService>()
-		val service = NoteServiceImpl(adapter, aiSummaryService)
+		val outboxEventRepository = mockk<OutboxEventRepository>()
+		val service = NoteServiceImpl(adapter, aiSummaryService, outboxEventRepository)
 
 		every { adapter.delete(5) } just Runs
 

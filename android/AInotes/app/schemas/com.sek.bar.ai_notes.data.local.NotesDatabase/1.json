@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "74d1bd6d13b8ff6c84a2e4fc1e317c2f",
+    "identityHash": "6a2e6a3f31fc3e676dd836a595472220",
     "entities": [
       {
         "tableName": "notes",
@@ -55,11 +55,81 @@
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_notes_serverId` ON `${TABLE_NAME}` (`serverId`)"
           }
         ]
+      },
+      {
+        "tableName": "ai_summaries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`summaryId` INTEGER NOT NULL, `note_local_id` INTEGER NOT NULL, `ai_content` TEXT, `status` TEXT NOT NULL, `note_version` INTEGER NOT NULL, `createdAt` TEXT, PRIMARY KEY(`summaryId`), FOREIGN KEY(`note_local_id`) REFERENCES `notes`(`localId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "summaryId",
+            "columnName": "summaryId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "noteLocalId",
+            "columnName": "note_local_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "aiContent",
+            "columnName": "ai_content",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "noteVersion",
+            "columnName": "note_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "summaryId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_ai_summaries_note_local_id",
+            "unique": false,
+            "columnNames": [
+              "note_local_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_ai_summaries_note_local_id` ON `${TABLE_NAME}` (`note_local_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "notes",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "note_local_id"
+            ],
+            "referencedColumns": [
+              "localId"
+            ]
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '74d1bd6d13b8ff6c84a2e4fc1e317c2f')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6a2e6a3f31fc3e676dd836a595472220')"
     ]
   }
 }

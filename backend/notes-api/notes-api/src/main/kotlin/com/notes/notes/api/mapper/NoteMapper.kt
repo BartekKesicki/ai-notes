@@ -4,6 +4,7 @@ import com.notes.notes.api.entity.NoteEntity
 import com.notes.notes.api.model.Note
 
 fun Note.toEntity(): NoteEntity = NoteEntity(
+    id = this.id,
     title = this.title,
     content = this.content,
     createdAt = this.createdAt,

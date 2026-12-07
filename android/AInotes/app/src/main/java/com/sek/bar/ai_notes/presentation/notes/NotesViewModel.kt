@@ -2,6 +2,7 @@ package com.sek.bar.ai_notes.presentation.notes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sek.bar.ai_notes.SyncWorkScheduler
 import com.sek.bar.ai_notes.core.result.AppResult
 import com.sek.bar.ai_notes.core.result.ErrorCode
 import com.sek.bar.ai_notes.core.result.SyncResult
@@ -21,8 +22,9 @@ import javax.inject.Inject
 
 @HiltViewModel
 class NotesViewModel @Inject constructor(
-    val repository: NotesRepository,
-    val aiSummaryRepository: AiSummaryRepository
+    private val repository: NotesRepository,
+    private val aiSummaryRepository: AiSummaryRepository,
+    private val syncWorkScheduler: SyncWorkScheduler
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(NotesUiState())
@@ -96,6 +98,7 @@ class NotesViewModel @Inject constructor(
                     )
                 ) {
                     is AppResult.Success -> {
+                        syncWorkScheduler.scheduleSync()
                         _uiState.update {
                             it.copy(
                                 isSaving = false,

@@ -34,7 +34,7 @@ class SyncWorkScheduler @Inject constructor(
 
         workManager.enqueueUniqueWork(
             "sync_pending_notes",
-            ExistingWorkPolicy.KEEP,
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
             syncRequest
         )
     }

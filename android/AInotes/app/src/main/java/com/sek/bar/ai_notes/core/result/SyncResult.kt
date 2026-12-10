@@ -1,7 +1,18 @@
 package com.sek.bar.ai_notes.core.result
 
-sealed class SyncResult {
-    data object Success: SyncResult()
-    data object PartialError: SyncResult()
-    data object Error: SyncResult()
+sealed interface SyncResult {
+
+    data class Completed(
+        val syncedCount: Int
+    ) : SyncResult
+
+    data class CompletedWithErrors(
+        val syncedCount: Int,
+        val transientErrorCount: Int,
+        val permanentErrorCount: Int
+    ) : SyncResult
+
+    data object AuthError : SyncResult
+
+    data object UnexpectedError : SyncResult
 }

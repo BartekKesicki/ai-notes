@@ -32,6 +32,10 @@ fun mapHttpError(
             errorCode = ErrorCode.UNKNOWN,
             errorCategory = ErrorCategory.UNAUTHORIZED
         )
+         HttpURLConnection.HTTP_BAD_REQUEST -> AppResult.Error(
+            errorCode = ErrorCode.UNKNOWN,
+            errorCategory = ErrorCategory.VALIDATION
+         )
         else -> AppResult.Error(
             errorCode = ErrorCode.UNKNOWN,
             errorCategory = ErrorCategory.UNKNOWN

@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "6a2e6a3f31fc3e676dd836a595472220",
+    "identityHash": "0ca2e8ff438b9675ebdf6645a293dadd",
     "entities": [
       {
         "tableName": "notes",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `serverId` INTEGER, `title` TEXT NOT NULL, `content` TEXT NOT NULL, `isSynced` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`localId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `serverId` INTEGER, `title` TEXT NOT NULL, `content` TEXT NOT NULL, `syncStatus` TEXT NOT NULL)",
         "fields": [
           {
             "fieldPath": "localId",
@@ -32,9 +32,9 @@
             "notNull": true
           },
           {
-            "fieldPath": "isSynced",
-            "columnName": "isSynced",
-            "affinity": "INTEGER",
+            "fieldPath": "syncStatus",
+            "columnName": "syncStatus",
+            "affinity": "TEXT",
             "notNull": true
           }
         ],
@@ -129,7 +129,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6a2e6a3f31fc3e676dd836a595472220')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0ca2e8ff438b9675ebdf6645a293dadd')"
     ]
   }
 }

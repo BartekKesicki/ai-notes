@@ -22,12 +22,15 @@ interface NotesDao {
     @Query("DELETE FROM notes WHERE localId = :noteId")
     suspend fun deleteNote(noteId: Long)
 
-    @Query("SELECT * FROM notes WHERE isSynced = 0 ORDER BY localId ASC")
+    @Query("""
+    SELECT * FROM notes
+    WHERE syncStatus IN ('PENDING', 'RETRYABLE_ERROR')
+""")
     suspend fun getUnsyncedNotes(): List<NoteEntity>
 
     @Query("""
         UPDATE notes
-        SET serverId = :serverId, isSynced = 1
+        SET serverId = :serverId, syncStatus = 'SYNCED'
         WHERE localId = :localId
     """)
     suspend fun markNoteSynced(
@@ -37,4 +40,18 @@ interface NotesDao {
 
     @Query("SELECT * FROM notes WHERE serverId = :serverId LIMIT 1")
     suspend fun getNoteByServerId(serverId: Long): NoteEntity?
+
+    @Query("""
+        UPDATE notes
+        SET syncStatus = 'RETRYABLE_ERROR'
+        WHERE localId = :localId
+    """)
+    suspend fun markNoteRetryableError(localId: Long)
+
+    @Query("""
+        UPDATE notes
+        SET syncStatus = 'PERMANENT_ERROR'
+        WHERE localId = :localId
+    """)
+    suspend fun markNotePermanentError(localId: Long)
 }

@@ -19,10 +19,17 @@ class SyncWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         return try {
-            when (repository.syncPendingNotes()) {
-                SyncResult.Success -> Result.success()
-                SyncResult.PartialError -> Result.retry()
-                SyncResult.Error -> Result.retry()
+            when (val result = repository.syncPendingNotes()) {
+                SyncResult.AuthError -> Result.failure()
+                is SyncResult.Completed -> Result.success()
+                is SyncResult.CompletedWithErrors -> {
+                    if (result.transientErrorCount > 0) {
+                        Result.retry()
+                    } else {
+                        Result.success()
+                    }
+                }
+                SyncResult.UnexpectedError -> Result.retry()
             }
         } catch (e: CancellationException) {
             throw e

@@ -51,17 +51,22 @@ class NotesViewModel @Inject constructor(
     fun syncPendingNotes() {
         viewModelScope.launch {
             clearSaveFeedback()
-            val result = repository.syncPendingNotes()
-            val message = when (result) {
-                SyncResult.Success ->
-                    "Synchronization completed"
+            val message = when (val result = repository.syncPendingNotes()) {
+                is SyncResult.Completed ->
+                    "Synchronization completed: ${result.syncedCount} notes"
 
-                SyncResult.PartialError ->
-                    "Some notes were synchronized. Others are still pending"
+                is SyncResult.CompletedWithErrors ->
+                    "Synchronized: ${result.syncedCount}. " +
+                            "Temporary errors: ${result.transientErrorCount}. " +
+                            "Permanent errors: ${result.permanentErrorCount}."
 
-                SyncResult.Error ->
-                    "Synchronization failed"
+                SyncResult.AuthError ->
+                    "Authentication required. Please log in again."
+
+                SyncResult.UnexpectedError ->
+                    "Unexpected synchronization error."
             }
+
 
             _events.send(NotesUiEvent.ShowSnackbar(message))
         }

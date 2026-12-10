@@ -11,6 +11,7 @@ import com.sek.bar.ai_notes.core.result.ErrorCode
 import com.sek.bar.ai_notes.core.result.SyncResult
 import com.sek.bar.ai_notes.data.local.dao.NotesDao
 import com.sek.bar.ai_notes.data.local.entity.NoteEntity
+import com.sek.bar.ai_notes.data.local.entity.SyncStatus
 import com.sek.bar.ai_notes.data.local.mapper.toEntity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -40,7 +41,7 @@ class NotesRepository @Inject constructor(
             NoteEntity(
                 title = title,
                 content = content,
-                isSynced = false
+                syncStatus = SyncStatus.PENDING
             )
         )
     }
@@ -103,6 +104,10 @@ class NotesRepository @Inject constructor(
             try {
                 val pendingNotes = notesDao.getUnsyncedNotes()
 
+                var syncedCount = 0
+                var transientErrorCount = 0
+                var permanentErrorCount = 0
+
                 for (note in pendingNotes) {
                     when (
                         val result = createRemoteNote(
@@ -115,25 +120,46 @@ class NotesRepository @Inject constructor(
                                 localId = note.localId,
                                 serverId = result.result.id
                             )
+                            syncedCount++
                         }
 
                         is AppResult.Error -> {
-                            // Pozostaw notatkę do ponownej próby.
-                            continue
+                            when (result.errorCategory) {
+                                ErrorCategory.NETWORK, ErrorCategory.SERVER -> {
+                                    notesDao.markNoteRetryableError(note.localId)
+                                    transientErrorCount++
+                                }
+                                ErrorCategory.UNAUTHORIZED -> {
+                                    return SyncResult.AuthError
+                                }
+                                ErrorCategory.CONFLICT, ErrorCategory.VALIDATION -> {
+                                    notesDao.markNotePermanentError(note.localId)
+                                    permanentErrorCount++
+                                }
+                                ErrorCategory.LOCAL, ErrorCategory.UNKNOWN -> {
+                                    notesDao.markNoteRetryableError(note.localId)
+                                    transientErrorCount++
+                                }
+                            }
                         }
                     }
                 }
 
-                val remainingNotes = notesDao.getUnsyncedNotes()
                 return when {
-                    remainingNotes.isEmpty() -> SyncResult.Success
-                    remainingNotes.size < pendingNotes.size -> SyncResult.PartialError
-                    else -> SyncResult.Error
+                    transientErrorCount == 0 && permanentErrorCount == 0 ->
+                        SyncResult.Completed(syncedCount)
+
+                    else ->
+                        SyncResult.CompletedWithErrors(
+                            syncedCount = syncedCount,
+                            transientErrorCount = transientErrorCount,
+                            permanentErrorCount = permanentErrorCount
+                        )
                 }
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
-                return SyncResult.Error
+                return SyncResult.UnexpectedError
             }
         }
     }
@@ -144,13 +170,17 @@ class NotesRepository @Inject constructor(
             val existing = notesDao.getNoteByServerId(serverId)
 
             if (existing == null) {
-                notesDao.insertNote(dto.toEntity())
+                notesDao.insertNote(
+                    dto.toEntity().copy(
+                        syncStatus = SyncStatus.SYNCED
+                    )
+                )
             } else {
                 notesDao.insertNote(
                     existing.copy(
                         title = dto.title,
                         content = dto.content,
-                        isSynced = true
+                        syncStatus = SyncStatus.SYNCED
                     )
                 )
             }

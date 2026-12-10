@@ -14,5 +14,5 @@ data class NoteEntity(
     val serverId: Long? = null,
     val title: String,
     val content: String,
-    val isSynced: Boolean = true
+    val syncStatus: SyncStatus = SyncStatus.PENDING
 )

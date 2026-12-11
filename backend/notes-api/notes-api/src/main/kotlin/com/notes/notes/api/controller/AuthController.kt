@@ -3,6 +3,7 @@ package com.notes.notes.api.controller
 import com.notes.notes.api.dto.request.RegisterRequest
 import com.notes.notes.api.dto.response.RegisterResponse
 import com.notes.notes.api.service.AuthService
+import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
@@ -16,7 +17,7 @@ class AuthController(
 
     @PostMapping("/api/auth/register")
     fun register(
-        @RequestBody request: RegisterRequest
+        @Valid @RequestBody request: RegisterRequest
     ): ResponseEntity<RegisterResponse> {
 
         val response = authService.register(request)

@@ -1,6 +1,8 @@
 package com.notes.notes.api.controller
 
+import com.notes.notes.api.dto.request.LoginRequest
 import com.notes.notes.api.dto.request.RegisterRequest
+import com.notes.notes.api.dto.response.LoginResponse
 import com.notes.notes.api.dto.response.RegisterResponse
 import com.notes.notes.api.service.AuthService
 import jakarta.validation.Valid
@@ -24,6 +26,17 @@ class AuthController(
 
         return ResponseEntity
             .status(HttpStatus.CREATED)
+            .body(response)
+    }
+
+    @PostMapping("/api/auth/login")
+    fun login(
+        @Valid @RequestBody request: LoginRequest
+    ): ResponseEntity<LoginResponse> {
+        val response = authService.login(request)
+
+        return ResponseEntity
+            .status(HttpStatus.OK)
             .body(response)
     }
 

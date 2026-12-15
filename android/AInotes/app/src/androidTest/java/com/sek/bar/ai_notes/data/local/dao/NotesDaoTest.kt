@@ -40,13 +40,11 @@ class NotesDaoTest {
         val unsyncedNote = NoteEntity(
             title = "Offline",
             content = "Not synced",
-            isSynced = false
         )
         val syncedNote = NoteEntity(
             serverId = 42L,
             title = "Online",
             content = "Already synced",
-            isSynced = true
         )
 
         dao.insertNote(unsyncedNote)

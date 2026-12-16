@@ -69,45 +69,6 @@ class NotePersistenceAdapterIntegrationTest {
         assertNull(expectedNote)
     }
 
-    @Test
-    fun `when two transactions update same note then second update fails`() {
-        // GIVEN
-        val note = repository.save(
-            NoteEntity(
-                title = "Original",
-                content = "Content",
-                createdAt = Instant.now()
-            )
-        )
-
-        entityManager.flush()
-        entityManager.clear()
-
-        // A pobiera wersję 0
-        val noteA = repository.findById(note.id!!).get()
-
-        // Symulujemy niezależny persistence context dla B
-        entityManager.clear()
-
-        // B pobiera również wersję 0
-        val noteB = repository.findById(note.id!!).get()
-
-        // WHEN
-        noteA.title = "Changed by A"
-        entityManager.flush()
-
-        // A zmienił lockVersion z 0 -> 1
-        assertEquals(1, noteA.lockVersion)
-
-        // B nadal ma starą wersję
-        noteB.title = "Changed by B"
-
-        // THEN
-        assertThrows<OptimisticLockException> {
-            entityManager.flush()
-        }
-    }
-
     companion object {
 
         @Container

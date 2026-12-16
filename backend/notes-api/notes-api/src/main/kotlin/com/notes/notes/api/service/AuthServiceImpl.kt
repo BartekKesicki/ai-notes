@@ -14,7 +14,8 @@ import org.springframework.stereotype.Service
 @Service
 class AuthServiceImpl(
     private val userRepository: UserRepository,
-    private val passwordEncoder: PasswordEncoder
+    private val passwordEncoder: PasswordEncoder,
+    private val jwtService: JwtService
 ): AuthService {
 
     override fun register(request: RegisterRequest): RegisterResponse {
@@ -61,9 +62,12 @@ class AuthServiceImpl(
             "User ID is missing"
         }
 
+        val accessToken = jwtService.generateAccessToken(userId)
+
         return LoginResponse(
             id = userId,
-            email = user.email
+            email = user.email,
+            accessToken = accessToken
         )
     }
 }

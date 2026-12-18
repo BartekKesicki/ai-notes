@@ -8,4 +8,5 @@ data class Note(
     var content: String,
     val version: Long,
     var createdAt: Instant,
+    val userId: Long
 )

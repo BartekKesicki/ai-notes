@@ -16,7 +16,9 @@ fun NoteEntity.toNote(): Note = Note(
     title = this.title,
     content = this.content,
     createdAt = this.createdAt,
-    version = this.version
+    version = this.version,
+    userId = this.user?.id
+        ?: throw IllegalStateException("Note has no owner")
 )
 
 fun List<NoteEntity>.toNotes(): List<Note> = this.map { it.toNote() }

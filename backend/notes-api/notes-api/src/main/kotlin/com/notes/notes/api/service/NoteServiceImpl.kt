@@ -12,7 +12,7 @@ import com.notes.notes.api.repository.OutboxEventRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
-import java.time.LocalDateTime
+import org.springframework.security.core.context.SecurityContextHolder
 
 @Service
 class NoteServiceImpl(
@@ -24,11 +24,13 @@ class NoteServiceImpl(
 
     @Transactional
     override fun save(noteRequest: CreateNoteRequest): CreateNoteResponse {
+        val userId = getCurrentUserId()
         val note = Note(
             title = noteRequest.title,
             content = noteRequest.content,
             createdAt = Instant.now(),
-            version = 1
+            version = 1,
+            userId = userId
         )
         val noteAdded = adapter.save(note)
         val summary = aiSummaryService.createPendingSummary(noteAdded, noteAdded.version)
@@ -50,22 +52,32 @@ class NoteServiceImpl(
     }
 
     override fun delete(id: Long) {
-        adapter.delete(id)
+        val userId = getCurrentUserId()
+        adapter.delete(id, userId)
     }
 
     override fun findById(id: Long): GetNoteResponse {
-        val note = adapter.findById(id)
+        val userId = getCurrentUserId()
+
+        val note = adapter.findById(id, userId)
             ?: throw NoteNotFoundException(noteId = id)
-        return GetNoteResponse(
-            note = note,
-        )
+
+        return GetNoteResponse(note = note)
     }
 
     override fun getAll(): GetAllNotesResponse {
-        val notes = adapter.getAll()
-        return GetAllNotesResponse(
-            notes = notes,
-        )
+        val userId = getCurrentUserId()
+        val notes = adapter.getAll(userId)
+
+        return GetAllNotesResponse(notes = notes)
+    }
+
+    private fun getCurrentUserId(): Long {
+        val authentication = SecurityContextHolder
+            .getContext()
+            .authentication
+
+        return authentication?.principal as Long
     }
 
 }

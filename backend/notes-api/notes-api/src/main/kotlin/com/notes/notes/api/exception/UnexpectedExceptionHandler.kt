@@ -1,5 +1,6 @@
 package com.notes.notes.api.exception
 
+import com.notes.notes.api.ai.AiProviderException
 import com.notes.notes.api.dto.response.error.ErrorCode
 import com.notes.notes.api.dto.response.error.ErrorMessage
 import com.notes.notes.api.dto.response.error.ErrorResponse
@@ -28,5 +29,22 @@ open class UnexpectedExceptionHandler(
                 code = ErrorCode.INTERNAL_SERVER_ERROR.code,
                 message = ErrorMessage.INTERNAL_SERVER_ERROR
             ))
+    }
+
+    @ExceptionHandler(AiProviderException::class)
+    fun handleAiProviderException(
+        exception: AiProviderException
+    ): ResponseEntity<ErrorResponse> {
+
+        logger.error("AI provider error", exception)
+
+        return ResponseEntity
+            .status(HttpStatus.SERVICE_UNAVAILABLE)
+            .body(
+                ErrorResponse(
+                    code = ErrorCode.INTERNAL_SERVER_ERROR.code,
+                    message = "AI service is temporarily unavailable"
+                )
+            )
     }
 }

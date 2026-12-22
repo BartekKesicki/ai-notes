@@ -1,6 +1,7 @@
 package com.notes.notes.api.ai.openai
 
 import com.notes.notes.api.ai.AiProviderException
+import com.notes.notes.api.ai.LlmProvider
 import com.notes.notes.api.ai.openai.model.OpenAiRequest
 import com.notes.notes.api.ai.openai.model.OpenAiResponse
 import org.slf4j.LoggerFactory
@@ -12,11 +13,11 @@ import org.springframework.web.client.RestClient
 class OpenAiService(
     private val openAiRestClient: RestClient,
     @Value("\${openai.model}") private val model: String
-) {
+): LlmProvider {
 
     private val logger = LoggerFactory.getLogger(OpenAiService::class.java)
 
-    fun generate(prompt: String): String {
+    override fun generate(prompt: String): String {
         val request = OpenAiRequest(
             model = model,
             input = prompt

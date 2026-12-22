@@ -8,9 +8,17 @@ import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.web.client.RestClient
+import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 
 @Service
+@ConditionalOnProperty(
+    name = ["ai.provider"],
+    havingValue = "openai",
+    matchIfMissing = true
+)
 class OpenAiService(
+    @Qualifier("openAiRestClient")
     private val openAiRestClient: RestClient,
     @Value("\${openai.model}") private val model: String
 ): LlmProvider {
